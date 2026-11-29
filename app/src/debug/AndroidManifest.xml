@@ -43,6 +43,10 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
         <receiver
+            android:name=".dev.DevPaidReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
             android:name=".dev.DevUninstallReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />

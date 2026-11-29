@@ -167,6 +167,7 @@ class SetupEngine(
         if (phone.alreadyInstalled) {
             allowScreenGuard()
             if (customer != null && !sendCustomer(customer)) return false
+            skipPaymentIfTestBuild(apk)
             openApp()
             info("Done. The app was updated; the phone stays locked as before.")
             return true
@@ -202,6 +203,7 @@ class SetupEngine(
         allowScreenGuard()
 
         if (!sendCustomer(customer!!)) return false
+        skipPaymentIfTestBuild(apk)
         openApp()
         info("Done. On the phone, pick the apps to allow, then tap Lock.")
         return true
@@ -265,6 +267,18 @@ class SetupEngine(
         }
         info("Customer details and removal code saved. The phone sends them to Apps Only when it goes online.")
         return true
+    }
+
+    /**
+     * TEST packages only (a TEST-BUILD.txt file next to the app, with the test build of the app):
+     * marks the phone as paid on the phone itself, since there's no live payment server yet.
+     * The customer app has no such switch, so this does nothing with it.
+     */
+    private fun skipPaymentIfTestBuild(apk: File) {
+        if (!File(apk.absoluteFile.parentFile, "TEST-BUILD.txt").isFile) return
+        val r = adb.shell("am broadcast -n ${config.pkg}/.dev.DevPaidReceiver --ez paid true")
+        if (r.out.contains("data=\"ok\"")) warn("TEST package: payment skipped on this phone. Never give a TEST package to a customer.")
+        else warn("TEST package: couldn't skip payment (${r.out.lines().lastOrNull().orEmpty()}).")
     }
 
     private fun openApp() {

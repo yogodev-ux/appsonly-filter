@@ -145,3 +145,16 @@ class DevScanReceiver : BroadcastReceiver() {
         }.start()
     }
 }
+
+/**
+ * TEST packages from the Windows installer (no live payment server yet): marks the phone as paid.
+ *   adb shell am broadcast -n com.appsonly.filter/.dev.DevPaidReceiver --ez paid true
+ */
+class DevPaidReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val ctx = context.applicationContext
+        License.devSetPaid(ctx, intent.getBooleanExtra("paid", true))
+        (ctx as? com.appsonly.filter.FilterApp)?.worker?.execute { LockPolicy.enforce(ctx) }
+        resultData = "ok"
+    }
+}
