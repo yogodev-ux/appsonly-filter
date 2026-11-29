@@ -124,7 +124,12 @@ jobs:
             Copy-Item $release dist/AppsOnlySetup/apps-only.apk
             "HAS_APP=1" | Out-File -FilePath $env:GITHUB_ENV -Append
           } else {
-            Write-Output "No signed release app (release secrets not set): the package is tested but not uploaded."
+            # No customer build yet: make a TEST package instead (test build of the app, payment
+            # skipped on the phone). For trying setup on a spare phone only, never for customers.
+            Write-Output "No signed release app (release secrets not set): making a TEST package."
+            Copy-Item inputs/app/build/outputs/apk/debug/app-debug.apk dist/AppsOnlySetup/apps-only.apk
+            Set-Content dist/AppsOnlySetup/TEST-BUILD.txt "TEST package: test build of the app, payment skipped. Not for customers."
+            "HAS_TEST_APP=1" | Out-File -FilePath $env:GITHUB_ENV -Append
           }
           Get-ChildItem dist/AppsOnlySetup
       - name: Smoke test (no phone connected)
@@ -140,4 +145,9 @@ jobs:
         if: env.HAS_APP == '1'
         with:
           name: AppsOnlySetup-windows
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_TEST_APP == '1'
+        with:
+          name: AppsOnlySetup-windows-TEST
           path: dist/
